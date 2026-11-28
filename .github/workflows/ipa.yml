@@ -311,6 +311,16 @@ jobs:
         if: ${{ inputs.ytuhd }}
         run: |
           cd YTUHD
+          export PATH="$THEOS/toolchain/linux/iphone/bin:$THEOS/bin:$PATH"
+          SDK="$(find "$THEOS/sdks" -mindepth 1 -maxdepth 1 -type d -name 'iPhoneOS*.sdk' | sort -V | tail -n 1)"
+          if [ -z "$SDK" ]; then
+            echo "::error::No iOS SDK found in $THEOS/sdks"
+            exit 1
+          fi
+          for script in vendor/build_libvpx.sh vendor/build_dav1d.sh; do
+            sed -i "s|^SDK=.*|SDK=\"$SDK\"|" "$script"
+            sed -i 's|xcrun --sdk iphoneos --find |command -v |g; s|sysctl -n hw.ncpu|nproc|g' "$script"
+          done
           brew install meson ninja
           make libvpx dav1d
           make clean package DEBUG=0 FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless SIDELOAD=1
